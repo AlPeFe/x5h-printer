@@ -1,0 +1,4 @@
+/target
+**/*.rs.bk
+*.png
+!crates/x5h/tests/testdata/*.png

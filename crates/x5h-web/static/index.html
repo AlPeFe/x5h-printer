@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>x5h · impresora térmica</title>
+<style>
+  :root{
+    --bg:#0e1014; --panel:#161a21; --panel2:#1c212a; --line:#262d38;
+    --fg:#e6e9ef; --muted:#8b95a7; --accent:#5eead4; --accent2:#38bdf8;
+    --danger:#f87171; --ok:#4ade80; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:15px;margin:0;letter-spacing:.02em;font-weight:600}
+  h1 span{color:var(--muted);font-weight:400}
+  .pill{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:999px;
+    font-size:12px;background:#222833;color:var(--muted);border:1px solid var(--line)}
+  .pill.on{color:#062b26;background:var(--accent);border-color:var(--accent);font-weight:600}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 57px)}
+  nav{border-right:1px solid var(--line);padding:14px 10px;background:var(--panel)}
+  nav button{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:4px;
+    border:0;border-radius:8px;background:transparent;color:var(--muted);
+    font:inherit;cursor:pointer}
+  nav button:hover{background:var(--panel2);color:var(--fg)}
+  nav button.active{background:var(--panel2);color:var(--accent);font-weight:600}
+  section{padding:20px 24px;display:none}
+  section.active{display:block}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    margin:0 0 14px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  label{color:var(--muted);font-size:12px}
+  input[type=text],input[type=number],textarea,select{
+    background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+    border-radius:8px;padding:8px 10px;font:inherit}
+  input[type=text]{min-width:190px}
+  textarea{width:100%;min-height:150px;resize:vertical;font-family:ui-monospace,monospace}
+  button.act{background:var(--accent);color:#062b26;border:0;border-radius:8px;
+    padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+  button.act:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);
+    border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+  button.ghost:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:16px}
+  .preview{background:#fff;border-radius:8px;padding:10px;display:inline-block;
+    max-width:100%;overflow:auto}
+  .preview img{display:block;image-rendering:pixelated;max-width:100%;
+    width:384px;height:auto}
+  .hint{color:var(--muted);font-size:12px}
+  .log{font-family:ui-monospace,monospace;font-size:12px;background:#0b0d11;
+    border:1px solid var(--line);border-radius:8px;padding:12px;height:320px;
+    overflow:auto;white-space:pre-wrap;color:#b9c2d0}
+  .err{color:var(--danger)}
+  .ok{color:var(--ok)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:820px){main{grid-template-columns:1fr}nav{border-right:0;
+    border-bottom:1px solid var(--line);display:flex;gap:6px;overflow:auto}
+    nav button{width:auto;margin:0;white-space:nowrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>x5h <span>· impresora térmica</span></h1>
+  <span id="status" class="pill">desconectado</span>
+  <span class="spacer"></span>
+  <input type="text" id="addr" value="00:00:00:04:5A:EA" spellcheck="false">
+  <select id="profile" title="perfil"></select>
+  <button class="ghost" id="btnScan">Buscar</button>
+  <button class="act" id="btnConnect">Conectar</button>
+</header>
+
+<main>
+  <nav>
+    <button data-tab="texto" class="active">Texto</button>
+    <button data-tab="imagen">Imagen</button>
+    <button data-tab="estado">Estado</button>
+    <button data-tab="consola">Consola</button>
+  </nav>
+
+  <div>
+    <section id="tab-texto" class="active">
+      <h2>Imprimir texto</h2>
+      <div class="card">
+        <textarea id="texto">Hola Alex
+esto lo imprime mi propia librería en Rust
+sin la app china</textarea>
+        <div class="row" style="margin-top:12px">
+          <label>Escala <input type="number" id="scale" value="2" min="1" max="6" style="width:64px"></label>
+          <label><input type="checkbox" id="textInvert"> invertir</label>
+          <span class="spacer"></span>
+          <button class="ghost" id="btnPrevText">Previsualizar</button>
+          <button class="act" id="btnPrintText" data-print>Imprimir</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:10px">Vista previa (384 puntos)</h2>
+        <div class="preview"><img id="imgText" alt="vista previa"></div>
+      </div>
+    </section>
+
+    <section id="tab-imagen">
+      <h2>Imprimir imagen</h2>
+      <div class="card">
+        <div class="row">
+          <input type="file" id="file" accept="image/*">
+          <label>Tramado
+            <select id="dither">
+              <option value="fs">Floyd–Steinberg (fotos)</option>
+              <option value="threshold">Umbral (texto/lineas)</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="imgInvert"> invertir</label>
+          <label><input type="checkbox" id="imgRotate"> girar 90°</label>
+        </div>
+        <div class="row">
+          <span class="spacer"></span>
+          <button class="ghost" id="btnPrevImg">Previsualizar</button>
+          <button class="act" id="btnPrintImg" data-print>Imprimir</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:10px">Vista previa</h2>
+        <div class="preview"><img id="imgPhoto" alt="vista previa"></div>
+      </div>
+    </section>
+
+    <section id="tab-estado">
+      <h2>Dispositivo</h2>
+      <div class="card">
+        <div class="row">
+          <button class="ghost" id="btnStatus">Consultar estado</button>
+          <button class="ghost" id="btnFeed">Avanzar papel</button>
+          <button class="ghost" id="btnPair">Emparejar</button>
+        </div>
+        <div class="grid2">
+          <div><h2>Ajustes de impresión</h2>
+            <div class="row"><label>Velocidad <input type="number" id="speed" min="1" max="30" placeholder="10" style="width:70px"></label></div>
+            <div class="row"><label>Energía <input type="number" id="energy" min="0" max="20000" step="500" placeholder="5000" style="width:90px"></label></div>
+            <div class="row"><label>Negrura <input type="number" id="blackening" min="1" max="5" placeholder="3" style="width:70px"></label></div>
+            <div class="row"><label><input type="checkbox" id="rle" checked> compresión RLE</label></div>
+            <p class="hint">Vacío = usar los valores del perfil.</p>
+          </div>
+          <div><h2>Respuesta cruda</h2>
+            <div class="log" id="statusOut" style="height:180px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-consola">
+      <h2>Consola</h2>
+      <div class="card">
+        <div class="row">
+          <button class="ghost" id="btnLog">Refrescar registro</button>
+          <span class="spacer"></span>
+        </div>
+        <div class="log" id="logOut"></div>
+      </div>
+      <div class="card">
+        <h2>Enviar bytes (hex)</h2>
+        <div class="row">
+          <input type="text" id="hex" placeholder="5178a30001000000ff" style="flex:1" spellcheck="false">
+          <button class="act" id="btnHex">Enviar</button>
+        </div>
+        <p class="hint">Se envía tal cual por RFCOMM, sin trocear en paquetes.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { connected:false, profile:"d1" };
+
+function setStatus(text, on){
+  const el = $("status");
+  el.textContent = text;
+  el.classList.toggle("on", !!on);
+}
+
+async function api(path, opts={}){
+  const res = await fetch(path, opts);
+  const ct = res.headers.get("content-type") || "";
+  if(ct.includes("application/json")){
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.error || "error");
+    return data;
+  }
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  return res;
+}
+
+async function refreshInfo(){
+  try{
+    const info = await api("/api/info");
+    state.connected = info.connected;
+    state.profile = info.profile;
+    setStatus(info.connected ? `conectado · canal ${info.channel}` : "desconectado", info.connected);
+    $("addr").value = info.address || $("addr").value;
+    $("btnConnect").textContent = info.connected ? "Desconectar" : "Conectar";
+    const sel = $("profile");
+    if(sel.options.length === 0){
+      info.profiles.forEach(p => {
+        const o = document.createElement("option");
+        o.value = p.key; o.textContent = p.name;
+        sel.appendChild(o);
+      });
+    }
+    sel.value = info.profile;
+    [["speed","speed"],["energy","energy"]].forEach(([id,key]) => {
+      const p = info.profiles.find(p => p.key === info.profile);
+      if(p && !$(id).value) $(id).placeholder = p[key];
+    });
+  }catch(e){ setStatus("error: " + e.message, false); }
+}
+
+function opts(){
+  const q = new URLSearchParams();
+  if($("speed").value) q.set("speed", $("speed").value);
+  if($("energy").value) q.set("energy", $("energy").value);
+  if($("blackening").value) q.set("blackening", $("blackening").value);
+  if(!$("rle").checked) q.set("rle", "false");
+  return q;
+}
+
+function textParams(){
+  const q = new URLSearchParams();
+  q.set("kind","text");
+  q.set("scale", $("scale").value || 2);
+  if($("textInvert").checked) q.set("invert","true");
+  opts().forEach((v,k) => q.set(k,v));
+  return q;
+}
+
+function imageParams(){
+  const q = new URLSearchParams();
+  q.set("kind","image");
+  q.set("dither", $("dither").value);
+  if($("imgInvert").checked) q.set("invert","true");
+  if($("imgRotate").checked) q.set("rotate","true");
+  opts().forEach((v,k) => q.set(k,v));
+  return q;
+}
+
+function showBlob(imgEl, blob){
+  const url = URL.createObjectURL(blob);
+  imgEl.onload = () => URL.revokeObjectURL(url);
+  imgEl.src = url;
+}
+
+async function previewText(){
+  const res = await fetch("/api/preview?" + textParams(), {
+    method:"POST", headers:{"content-type":"text/plain"}, body:$("texto").value
+  });
+  if(!res.ok){ const t = await res.text(); throw new Error(t); }
+  showBlob($("imgText"), await res.blob());
+}
+
+async function previewImage(){
+  const file = $("file").files[0];
+  if(!file) throw new Error("elige una imagen primero");
+  const res = await fetch("/api/preview?" + imageParams(), {
+    method:"POST", headers:{"content-type": file.type || "application/octet-stream"},
+    body: await file.arrayBuffer()
+  });
+  if(!res.ok){ const t = await res.text(); throw new Error(t); }
+  showBlob($("imgPhoto"), await res.blob());
+}
+
+async function doPrint(kind){
+  const q = kind === "text" ? textParams() : imageParams();
+  const init = kind === "text"
+    ? {headers:{"content-type":"text/plain"}, body:$("texto").value}
+    : (()=>{ const f=$("file").files[0]; if(!f) throw new Error("elige una imagen primero");
+             return {headers:{"content-type": f.type||"application/octet-stream"},
+                     body:"__file__", file:f}; })();
+  let res;
+  if(kind === "text"){
+    res = await fetch("/api/print?" + q, {method:"POST", headers:init.headers, body:init.body});
+  } else {
+    res = await fetch("/api/print?" + q, {method:"POST", headers:init.headers,
+      body: await init.file.arrayBuffer()});
+  }
+  const data = await res.json();
+  if(!data.ok) throw new Error(data.error || "error al imprimir");
+  return data;
+}
+
+function wrap(fn){
+  return async (...args) => {
+    try { await fn(...args); }
+    catch(e){ setStatus(e.message, false); console.error(e); }
+  };
+}
+
+// Conexión
+$("btnConnect").onclick = wrap(async () => {
+  if(state.connected){
+    await api("/api/disconnect", {method:"POST"});
+  } else {
+    setStatus("conectando…", false);
+    await api("/api/connect", {method:"POST",
+      headers:{"content-type":"application/json"},
+      body: JSON.stringify({address:$("addr").value.trim(), profile:$("profile").value})});
+  }
+  await refreshInfo();
+});
+
+$("btnScan").onclick = wrap(async () => {
+  setStatus("escaneando…", false);
+  const data = await api("/api/scan?secs=8");
+  const printers = data.devices.filter(d => d.printer);
+  if(printers.length){
+    $("addr").value = printers[0].address;
+    setStatus("encontrada: " + (printers[0].name || printers[0].address), true);
+  } else {
+    setStatus(data.devices.length + " dispositivos, ninguno parece impresora", false);
+  }
+});
+
+$("btnPair").onclick = wrap(async () => {
+  const data = await api("/api/pair", {method:"POST",
+    headers:{"content-type":"application/json"},
+    body: JSON.stringify({address:$("addr").value.trim()})});
+  setStatus(data.message, true);
+});
+
+$("btnStatus").onclick = wrap(async () => {
+  const data = await api("/api/status");
+  $("statusOut").textContent = data.replies.length
+    ? data.replies.map(r => `op=${r.opcode.toString(16).padStart(2,"0")} flags=${r.flags} payload=${r.payload}`).join("\n")
+    : "(sin respuesta)";
+});
+
+$("btnFeed").onclick = wrap(async () => { await api("/api/feed?steps=4", {method:"POST"}); });
+$("btnPrevText").onclick = wrap(previewText);
+$("btnPrevImg").onclick = wrap(previewImage);
+$("btnPrintText").onclick = wrap(async () => {
+  const d = await doPrint("text");
+  setStatus(`impreso ${d.width}×${d.height} px (${d.bytes} B)`, true);
+});
+$("btnPrintImg").onclick = wrap(async () => {
+  const d = await doPrint("image");
+  setStatus(`impreso ${d.width}×${d.height} px (${d.bytes} B)`, true);
+});
+$("btnLog").onclick = wrap(async () => {
+  const d = await api("/api/log");
+  const el = $("logOut");
+  el.textContent = d.log.join("\n");
+  el.scrollTop = el.scrollHeight;
+});
+$("btnHex").onclick = wrap(async () => {
+  const d = await api("/api/hex", {method:"POST", headers:{"content-type":"text/plain"},
+    body:$("hex").value.trim()});
+  setStatus("enviados " + d.sent + " B", true);
+});
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+    btn.classList.add("active");
+    $("tab-" + btn.dataset.tab).classList.add("active");
+  };
+});
+
+refreshInfo();
+setInterval(refreshInfo, 5000);
+</script>
+</body>
+</html>

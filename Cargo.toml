@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/x5h", "crates/x5h-web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/AlPeFe/x5h-printer"

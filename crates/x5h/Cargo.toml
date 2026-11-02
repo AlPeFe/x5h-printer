@@ -1,0 +1,16 @@
+[package]
+name = "x5h"
+description = "Driver for X5h-family (\"Tiny Print\") Bluetooth thermal mini printers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+libc = "0.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+font8x8 = "0.3"
+
+[[bin]]
+name = "x5h"
+path = "src/bin/x5h.rs"
