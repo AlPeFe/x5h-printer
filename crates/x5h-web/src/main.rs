@@ -33,13 +33,6 @@ struct Inner {
 }
 
 impl Inner {
-    fn note(&mut self, message: impl Into<String>) {
-        self.log.push(message.into());
-        if self.log.len() > 300 {
-            self.log.remove(0);
-        }
-    }
-
     fn connected(&self) -> bool {
         self.printer.is_some()
     }
