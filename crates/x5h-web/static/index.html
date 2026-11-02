@@ -100,7 +100,7 @@ sin la app china</textarea>
       </div>
       <div class="card">
         <h2 style="margin-bottom:10px">Vista previa (384 puntos)</h2>
-        <div class="preview"><img id="imgText" alt="vista previa"></div>
+        <div class="preview"><p class="hint" id="hintText">Pulsa «Previsualizar» para ver el resultado real.</p><img id="imgText" alt="vista previa" hidden></div>
       </div>
     </section>
 
@@ -126,7 +126,7 @@ sin la app china</textarea>
       </div>
       <div class="card">
         <h2 style="margin-bottom:10px">Vista previa</h2>
-        <div class="preview"><img id="imgPhoto" alt="vista previa"></div>
+        <div class="preview"><p class="hint" id="hintImg">Elige una imagen y pulsa «Previsualizar».</p><img id="imgPhoto" alt="vista previa" hidden></div>
       </div>
     </section>
 
@@ -176,12 +176,13 @@ sin la app china</textarea>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const state = { connected:false, profile:"d1" };
+const state = { connected:false, profile:"d1", msgUntil:0 };
 
 function setStatus(text, on){
   const el = $("status");
   el.textContent = text;
   el.classList.toggle("on", !!on);
+  state.msgUntil = Date.now() + 6000;
 }
 
 async function api(path, opts={}){
@@ -201,7 +202,9 @@ async function refreshInfo(){
     const info = await api("/api/info");
     state.connected = info.connected;
     state.profile = info.profile;
-    setStatus(info.connected ? `conectado · canal ${info.channel}` : "desconectado", info.connected);
+    if(Date.now() > state.msgUntil){
+      setStatus(info.connected ? `conectado · canal ${info.channel}` : "desconectado", info.connected);
+    }
     $("addr").value = info.address || $("addr").value;
     $("btnConnect").textContent = info.connected ? "Desconectar" : "Conectar";
     const sel = $("profile");
@@ -248,7 +251,10 @@ function imageParams(){
   return q;
 }
 
-function showBlob(imgEl, blob){
+function showBlob(imgEl, blob, hintId){
+  const hint = hintId ? $(hintId) : null;
+  if(hint) hint.hidden = true;
+  imgEl.hidden = false;
   const url = URL.createObjectURL(blob);
   imgEl.onload = () => URL.revokeObjectURL(url);
   imgEl.src = url;
@@ -259,7 +265,7 @@ async function previewText(){
     method:"POST", headers:{"content-type":"text/plain"}, body:$("texto").value
   });
   if(!res.ok){ const t = await res.text(); throw new Error(t); }
-  showBlob($("imgText"), await res.blob());
+  showBlob($("imgText"), await res.blob(), "hintText");
 }
 
 async function previewImage(){
@@ -270,7 +276,7 @@ async function previewImage(){
     body: await file.arrayBuffer()
   });
   if(!res.ok){ const t = await res.text(); throw new Error(t); }
-  showBlob($("imgPhoto"), await res.blob());
+  showBlob($("imgPhoto"), await res.blob(), "hintImg");
 }
 
 async function doPrint(kind){
