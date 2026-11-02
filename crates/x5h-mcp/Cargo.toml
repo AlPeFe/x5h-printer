@@ -1,0 +1,16 @@
+[package]
+name = "x5h-mcp"
+description = "MCP (Model Context Protocol) server for the x5h thermal printer driver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+x5h = { path = "../x5h" }
+serde_json = "1"
+base64 = "0.22"
+
+[[bin]]
+name = "x5h-mcp"
+path = "src/main.rs"

@@ -14,6 +14,7 @@ Probado contra una **GuKKK mini impresora fotográfica** que se anuncia como
 |---|---|
 | `crates/x5h` | La librería: protocolo, tramado de imágenes, tipografía 8×8, transporte RFCOMM, CLI |
 | `crates/x5h-web` | Servidor HTTP (axum) que sirve la UI y expone la librería como API |
+| `crates/x5h-mcp` | Servidor **MCP** por stdio: la impresora como herramientas para cualquier agente |
 
 ```
 crates/x5h/src/
@@ -62,6 +63,42 @@ La UI tiene cuatro pestañas: **Texto** (con vista previa real de los 384
 puntos), **Imagen** (subir fichero, tramado, giro, inversión), **Estado**
 (consulta al dispositivo, avance de papel, ajustes de motor) y **Consola**
 (registro y envío de bytes en hex).
+
+## Servidor MCP
+
+`crates/x5h-mcp` expone la impresora como herramientas MCP (stdio), para que
+cualquier agente pueda imprimir sin escribir código:
+
+```bash
+# registrar en Hermes (escribe en el perfil activo)
+printf 'Y\n' | hermes mcp add x5h --command ~/apps/x5h-rs/target/release/x5h-mcp \
+  --env X5H_ADDR=00:00:00:04:5A:EA
+hermes mcp test x5h
+```
+
+En cualquier otro cliente MCP (Claude Desktop, Claude Code, Cursor…):
+
+```json
+{
+  "mcpServers": {
+    "x5h": {
+      "command": "/home/polaper/apps/x5h-rs/target/release/x5h-mcp",
+      "env": { "X5H_ADDR": "00:00:00:04:5A:EA" }
+    }
+  }
+}
+```
+
+Herramientas: `printer_scan`, `printer_connect`, `printer_disconnect`,
+`printer_status`, `printer_print_text`, `printer_print_image`,
+`printer_preview_text`, `printer_preview_image`, `printer_feed`,
+`printer_send_hex`, `printer_info`.
+
+Flujo típico: `printer_scan` → `printer_connect` → `printer_preview_*`
+(devuelve el PNG 1:1 como contenido de imagen) → `printer_print_*`.
+
+El servidor no imprime nada por stdout salvo los mensajes JSON-RPC, así que
+puede usarse como subproceso estándar de MCP sin envoltorios.
 
 ## API HTTP
 
