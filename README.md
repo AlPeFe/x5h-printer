@@ -171,7 +171,7 @@ impresora es exactamente el que la app original produce.
 
 ## Licencia
 
-MIT. El protocolo se documentó observando el tráfico de un dispositivo propio;
+[MITNC-1.0](LICENSE). El protocolo se documentó observando el tráfico de un dispositivo propio;
 no se incluye código del fabricante.
 
 [TiMini-Print]: https://github.com/Dejniel/TiMini-Print

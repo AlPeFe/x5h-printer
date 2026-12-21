@@ -3,7 +3,7 @@ name = "x5h"
 description = "Driver for X5h-family (\"Tiny Print\") Bluetooth thermal mini printers"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 
 [dependencies]

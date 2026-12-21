@@ -3,7 +3,7 @@ name = "x5h-mcp"
 description = "MCP (Model Context Protocol) server for the x5h thermal printer driver"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 
 [dependencies]
